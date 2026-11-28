@@ -1,0 +1,72 @@
+{
+  "config": {
+    "subjects": [
+      "01",
+      "02",
+      "03"
+    ],
+    "models": [
+      "resnet18",
+      "resnet50"
+    ],
+    "representations": [
+      "raw",
+      "pca256"
+    ],
+    "seeds": [
+      20261126,
+      20261127,
+      20261128,
+      20261129,
+      20261130,
+      20261131,
+      20261132,
+      20261133,
+      20261134,
+      20261135
+    ],
+    "categories_per_group": 240,
+    "train_per_category": 8,
+    "val_per_category": 2,
+    "test_per_category": 2,
+    "lambdas": [
+      1e-05,
+      0.0001,
+      0.001,
+      0.01,
+      0.1,
+      1.0,
+      10.0
+    ],
+    "pca_dim": 256,
+    "null_permutations": 100,
+    "bootstrap_repetitions": 300,
+    "bootstrap_dimensions": 256,
+    "cpu_threads": 8
+  },
+  "inputs": {
+    "manifest": "427173bc03af4d56842a85d21855723c197383a3553cb3c5a727464ad1e06624",
+    "01/brain.npy": "34513f6542c69cb9f862e0557df2fb9c76e142dc0bf625cd1ef9ee4235d1e455",
+    "01/voxel_ids.npy": "9a2858b84481cd6a247c6225aaf3e6d47467218a3457320ef1d63d71fd9edf9c",
+    "01/main_metadata.csv": "2a4faf61104f86c54e76e334aed92b282db0d83beeb9bdfef178001e3130881f",
+    "02/brain.npy": "2441e8e0e6610fef6d466309d829aa313a6d3ae1ff6d59c844312df181bf5e75",
+    "02/voxel_ids.npy": "28a56e2452b67286422a32db6c22e16b70c46278d9396dbea60d17d512b96df4",
+    "02/main_metadata.csv": "2048fa94ce00b7d6f94460f52e0e537f8c2602356e65783e207be3375540865d",
+    "03/brain.npy": "eef4d7f1eb5ea3e104451357f97445785af0e4f36512ce921e15795489e616d7",
+    "03/voxel_ids.npy": "b4ec16fe4adb78f4efee76ab9b3b6f90a4c75c100d15a514bf31ebe4ff884054",
+    "03/main_metadata.csv": "6fd60e965101905d9743200570b18baa7547cccf24554878a3f8608b0c4920d5",
+    "resnet18": "e66b97eedc82d4cd48f4c3316bb3d5a26c5f86bb5180aeb9ea06560e8fa0d44d",
+    "resnet18_contract": "d76fc29fe0cf43381ba7a832ac6be334007de9d484a22f9b079add0e9c080d3f",
+    "resnet50": "b5d4f3e6cece0b3157b99eb74c585d25f701087c8fb155970e072ac5a4180f45",
+    "resnet50_contract": "3f74a36ab8e51283113e94232b37afb9ce8d1a98256fd7063dd5d36121abb0dd"
+  },
+  "code_sha256": "c82d6b0c27e7cff33d1a87e3d77f6cc8a2f1caf6ec54c51d2a94d44d43ffeddc",
+  "python": "3.11.18 (main, Oct 26 2026, 18:19:35) [GCC 14.3.0]",
+  "packages": {
+    "numpy": "1.26.4",
+    "scipy": "1.14.1",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.5.2"
+  },
+  "metric": "median Pearson r across output dimensions; no noise correction"
+}

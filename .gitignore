@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+code/tools/
+code/data/
+code/work/
+code/results/
+code/weights/
+code/logs/
+*.aux
+*.log
+*.out
+*.synctex.gz
+.DS_Store
+Thumbs.db

@@ -1,0 +1,12 @@
+numpy==1.26.4
+scipy==1.14.1
+pandas==2.2.3
+scikit-learn==1.5.2
+h5py==3.12.1
+tables==3.10.1
+blosc2==2.7.1
+numexpr==2.10.2
+ndindex==1.9.2
+matplotlib==3.9.2
+Pillow==11.0.0
+threadpoolctl==3.5.0

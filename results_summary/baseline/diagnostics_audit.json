@@ -1,0 +1,235 @@
+{
+  "archive_sha256": "b7f8b7ddf4bc1d479df027220f00230a6a7f95a00c1bdae2a643512c1cdc859f",
+  "integrity": {
+    "cells": 240,
+    "conditions": 480,
+    "reliability_files": 3,
+    "all_expected_cells_present": true,
+    "max_csv_reconciliation_error": 0.0,
+    "validation_argmax_and_dimensions_checked": true,
+    "session_count_totals_checked": true
+  },
+  "reliability": {
+    "sub-01": {
+      "n_images": 100,
+      "median_raw_split_half_r": 0.09852896217948778,
+      "split": "odd vs even acquisition sessions",
+      "use": "diagnostic only; NOT a noise ceiling applied to the main single-presentation category test"
+    },
+    "sub-02": {
+      "n_images": 100,
+      "median_raw_split_half_r": 0.10221240672903964,
+      "split": "odd vs even acquisition sessions",
+      "use": "diagnostic only; NOT a noise ceiling applied to the main single-presentation category test"
+    },
+    "sub-03": {
+      "n_images": 100,
+      "median_raw_split_half_r": 0.054409703915174405,
+      "split": "odd vs even acquisition sessions",
+      "use": "diagnostic only; NOT a noise ceiling applied to the main single-presentation category test"
+    }
+  },
+  "null_diagnostic": {
+    "n": 480,
+    "above_null_97_5_quantile": 480,
+    "null_median_distribution": {
+      "n": 480,
+      "min": -0.00236270985624209,
+      "median": -1.9320891368518013e-05,
+      "mean": -4.938535812817276e-06,
+      "max": 0.0020799351033823727
+    },
+    "scope": "Fixed fitted models, test-pairing shuffles on dimension subset; not population significance or retrained null."
+  },
+  "bootstrap": {
+    "n": 240,
+    "below_zero": 63,
+    "contains_zero": 177,
+    "above_zero": 0,
+    "scope": "300 category resamples, fixed models and dimension subset; not population inference; counts are descriptive and dependent."
+  },
+  "upper_lambda": {
+    "n": 108,
+    "gain_1_to_10": {
+      "n": 108,
+      "min": 6.576691265580692e-06,
+      "median": 0.00013964596835996587,
+      "mean": 0.00018221314350504254,
+      "max": 0.0011750188105410508
+    },
+    "gain_above_0_001": 1,
+    "gain_above_0_0001": 67,
+    "scope": "Cannot establish the effect of lambda > 10 without evaluating it on validation data."
+  },
+  "groups": [
+    {
+      "representation": "raw",
+      "model": "resnet18",
+      "direction": "forward",
+      "bootstrap_below_zero": 4,
+      "bootstrap_contains_zero": 26,
+      "bootstrap_above_zero": 0,
+      "bootstrap_n": 30,
+      "null_above_upper_by_condition": {
+        "id": 30,
+        "ood": 30
+      },
+      "null_n_per_condition": 30,
+      "upper_lambda_n": 33,
+      "upper_lambda_gain_1_to_10": {
+        "n": 33,
+        "min": 8.627239735319037e-06,
+        "median": 0.00014019187518479748,
+        "mean": 0.0001947636443931789,
+        "max": 0.0005789838306549805
+      }
+    },
+    {
+      "representation": "raw",
+      "model": "resnet18",
+      "direction": "reverse",
+      "bootstrap_below_zero": 10,
+      "bootstrap_contains_zero": 20,
+      "bootstrap_above_zero": 0,
+      "bootstrap_n": 30,
+      "null_above_upper_by_condition": {
+        "id": 30,
+        "ood": 30
+      },
+      "null_n_per_condition": 30,
+      "upper_lambda_n": 0,
+      "upper_lambda_gain_1_to_10": {
+        "n": 0
+      }
+    },
+    {
+      "representation": "raw",
+      "model": "resnet50",
+      "direction": "forward",
+      "bootstrap_below_zero": 1,
+      "bootstrap_contains_zero": 29,
+      "bootstrap_above_zero": 0,
+      "bootstrap_n": 30,
+      "null_above_upper_by_condition": {
+        "id": 30,
+        "ood": 30
+      },
+      "null_n_per_condition": 30,
+      "upper_lambda_n": 31,
+      "upper_lambda_gain_1_to_10": {
+        "n": 31,
+        "min": 6.576691265580692e-06,
+        "median": 0.0001623247369380923,
+        "mean": 0.0002267708759515734,
+        "max": 0.0007939553132402799
+      }
+    },
+    {
+      "representation": "raw",
+      "model": "resnet50",
+      "direction": "reverse",
+      "bootstrap_below_zero": 10,
+      "bootstrap_contains_zero": 20,
+      "bootstrap_above_zero": 0,
+      "bootstrap_n": 30,
+      "null_above_upper_by_condition": {
+        "id": 30,
+        "ood": 30
+      },
+      "null_n_per_condition": 30,
+      "upper_lambda_n": 0,
+      "upper_lambda_gain_1_to_10": {
+        "n": 0
+      }
+    },
+    {
+      "representation": "pca256",
+      "model": "resnet18",
+      "direction": "forward",
+      "bootstrap_below_zero": 5,
+      "bootstrap_contains_zero": 25,
+      "bootstrap_above_zero": 0,
+      "bootstrap_n": 30,
+      "null_above_upper_by_condition": {
+        "id": 30,
+        "ood": 30
+      },
+      "null_n_per_condition": 30,
+      "upper_lambda_n": 23,
+      "upper_lambda_gain_1_to_10": {
+        "n": 23,
+        "min": 1.5343470870905762e-05,
+        "median": 0.00013745315627957874,
+        "mean": 0.0001205053287873656,
+        "max": 0.00026013687414026126
+      }
+    },
+    {
+      "representation": "pca256",
+      "model": "resnet18",
+      "direction": "reverse",
+      "bootstrap_below_zero": 12,
+      "bootstrap_contains_zero": 18,
+      "bootstrap_above_zero": 0,
+      "bootstrap_n": 30,
+      "null_above_upper_by_condition": {
+        "id": 30,
+        "ood": 30
+      },
+      "null_n_per_condition": 30,
+      "upper_lambda_n": 5,
+      "upper_lambda_gain_1_to_10": {
+        "n": 5,
+        "min": 7.56671968244263e-05,
+        "median": 0.00024438694247896214,
+        "mean": 0.0004019790975444297,
+        "max": 0.0011750188105410508
+      }
+    },
+    {
+      "representation": "pca256",
+      "model": "resnet50",
+      "direction": "forward",
+      "bootstrap_below_zero": 5,
+      "bootstrap_contains_zero": 25,
+      "bootstrap_above_zero": 0,
+      "bootstrap_n": 30,
+      "null_above_upper_by_condition": {
+        "id": 30,
+        "ood": 30
+      },
+      "null_n_per_condition": 30,
+      "upper_lambda_n": 16,
+      "upper_lambda_gain_1_to_10": {
+        "n": 16,
+        "min": 1.718168351218241e-05,
+        "median": 7.143494861681574e-05,
+        "mean": 9.00252518274598e-05,
+        "max": 0.00021738399981413928
+      }
+    },
+    {
+      "representation": "pca256",
+      "model": "resnet50",
+      "direction": "reverse",
+      "bootstrap_below_zero": 16,
+      "bootstrap_contains_zero": 14,
+      "bootstrap_above_zero": 0,
+      "bootstrap_n": 30,
+      "null_above_upper_by_condition": {
+        "id": 30,
+        "ood": 30
+      },
+      "null_n_per_condition": 30,
+      "upper_lambda_n": 0,
+      "upper_lambda_gain_1_to_10": {
+        "n": 0
+      }
+    }
+  ],
+  "limitations": [
+    "No predictions or raw data were downloaded; predictions SHA256 and original data alignment were not independently rechecked.",
+    "No population p-values inferred from repeated splits or conditional diagnostic intervals.",
+    "Repeat-image reliability is not the single-presentation main-task noise ceiling."
+  ]
+}

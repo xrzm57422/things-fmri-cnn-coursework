@@ -1,0 +1,385 @@
+% Compile with XeLaTeX twice, or tectonic main.tex.
+% Generated from the audited formal experiment results; no model fitting here.
+\documentclass[UTF8,a4paper,11pt,fontset=none]{ctexart}
+\usepackage[left=20mm,right=20mm,top=18mm,bottom=19mm,headheight=14pt,headsep=6mm]{geometry}
+\usepackage{fontspec}
+\IfFontExistsTF{SimSun}{
+  \setCJKmainfont{SimSun}[BoldFont=SimHei]
+  \setCJKsansfont{SimHei}
+  \setCJKmonofont{SimSun}
+}{
+  \setCJKmainfont{FandolSong-Regular}[BoldFont=FandolSong-Bold]
+  \setCJKsansfont{FandolHei-Regular}
+  \setCJKmonofont{FandolFang-Regular}
+}
+\usepackage{amsmath,amssymb,graphicx,booktabs,array,caption,fancyhdr}
+\usepackage[hidelinks,unicode]{hyperref}
+\usepackage{xurl}
+\hypersetup{pdftitle={CNN与脑响应预测的类别外推及评价指标比较},pdfauthor={}}
+\graphicspath{{figures/}}
+\captionsetup{font=small,labelfont=bf,labelsep=quad,skip=5pt}
+\ctexset{section={format=\Large\bfseries,beforeskip=8pt,afterskip=8pt},
+subsection={format=\normalsize\bfseries,beforeskip=7pt,afterskip=5pt}}
+\linespread{1.22}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{2em}
+\setlength{\textfloatsep}{9pt}
+\setlength{\intextsep}{8pt}
+\setlength{\abovedisplayskip}{8pt}
+\setlength{\belowdisplayskip}{8pt}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[R]{\small CNN--脑响应预测与评价指标}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\emergencystretch=2em
+\begin{document}
+
+
+\begin{center}{\LARGE\bfseries CNN 与脑响应预测的类别外推及评价指标比较\par}\end{center}
+
+\begin{center}基于 THINGS-fMRI、冻结 ResNet 与图片错配对照\end{center}
+
+\begin{center}\small 认知神经科学课程研究报告\end{center}\vspace{3pt}
+
+\subsection*{摘要}
+
+本研究使用 THINGS-fMRI 三名被试的双侧外侧枕叶复合体（LOC）响应，结合冻结的 ResNet18、ResNet50 特征，比较同类别与跨类别条件下的双向岭回归预测。每次划分以相同的480张图片测试两种条件，重复十次划分，并保留原维与PCA256分析。首轮逐输出维度相关显示，原维CNN到脑响应的ID均值为0.0489和0.0515，OOD均值为0.0444和0.0479。24组被试配置的平均OOD--ID差值均为负，240个固定模型的类别重采样区间中177个包含零。随后对相同预测进行探索性逐图片空间评价：正确图片相关约为0.2072--0.3291，与错配图片的平均相关相差0.0002--0.0017；相对同类别错配的优势约为0.0000--0.0002。当前设置下，预测相关整体较低，跨类别条件的平均成绩进一步下降。两种评价分别反映跨图片的响应变化与单张图片的空间模式；空间相关和错配差值的对照显示，较高的模式相似性伴随着较小的正确匹配优势。
+
+\noindent{\small 关键词：物体表征；类别外推；THINGS-fMRI；卷积神经网络；双向预测}\par
+
+\section{引言}
+
+人类可以识别不同视角、背景和实例中的物体。视觉表征研究不仅关心模型能否描述已经采样的刺激，也关心这种描述能否适用于新的物体类别。编码模型从刺激特征预测脑响应，解码模型从脑响应预测刺激属性，两者为研究表征中的可读出信息提供了互补视角\cite{ref1}。任务驱动的层级视觉模型能够预测高级视觉皮层响应，为连接人工视觉与生物视觉提供了计算基础\cite{ref2}。
+
+
+随机划分图片时，训练集和测试集往往包含相同类别，预测成绩同时受到类别共享结构和具体实例变化的影响。若希望检验类别间的迁移，就需要将训练类别与测试类别分开，并控制两种条件的测试对象。本文采用同一测试集上的配对比较：同类别模型从目标类别的其他图片学习，跨类别模型从另一组类别学习，二者最终预测完全相同的图片。
+
+
+本文首先复用成熟的编码与解码方法，考察当前数据与特征设置下的预测水平及类别外推变化。在发现首轮相关偏低后，增加逐图片空间相关与错配对照，检验评价方式如何影响结果解释。该补充分析在观察首轮结果后提出，属于探索性分析。
+
+Delavari等使用AlexNet与BOLD5000研究逐图片空间相关及生成响应的用途\cite{ref7}；Horikawa与Kamitani研究了基于层级视觉特征的未见物体解码\cite{ref8}。本文沿用编码与解码框架，在THINGS-fMRI上比较类别外推表现，并结合图片错配对照分析评价指标的含义。
+
+
+\clearpage
+
+\section{数据与研究设计}
+
+\subsection{数据来源与分析对象}
+
+研究使用公开 THINGS-fMRI 表格版响应及原始 THINGS 图片。THINGS 图片库系统采样自然物体概念\cite{ref3}；THINGS-data 在共享图片基础上提供密集采样的脑与行为记录\cite{ref4}。本分析纳入三名已有被试，每名被试的主图片集包含 720 类、每类 12 张，共 8,640 张。另有 100 张重复图片用于跨时段可靠性诊断。
+
+
+脑区选取官方体素元数据中左、右 LOC 的并集。脑响应按 trial\_id 与 voxel\_id 显式匹配，再与图片文件名和类别标签对齐。主分析保留单次呈现的响应；重复图片的多次呈现单独用于可靠性计算。
+
+
+\begin{figure}[!ht]\centering
+\includegraphics[width=0.98\linewidth]{fig01_design.pdf}
+\caption{类别外推的配对设计。A、B、C 三组类别互不重叠；ID 与 OOD 使用相同训练预算，并在同一 A 类测试图片上评分。C 组只参与 CNN 特征的 PCA 校准。}
+\label{fig:fig01_design}
+\end{figure}
+
+\subsection{类别划分与共同测试集}
+
+每次将 720 类随机分为 A、B、C 三组，各 240 类。A 组每类按 8/2/2 张划分训练、验证和测试集，分别得到 1,920、480、480 张图片。B 组同样取每类 8 张训练、2 张验证，其余图片不参与本次评分。C 组全部 2,880 张图片用于独立 PCA 校准。同类别（ID）模型在 A 组训练，跨类别（OOD）模型在 B 组训练，两者都在 A 组的 480 张测试图片上评价。
+
+
+类别划分重复十次。这里的“未见类别”指未进入岭回归训练集合的类别；CNN 保持 ImageNet 预训练状态。该设计固定测试图片、训练样本数和拟合方法，将比较重点放在训练类别的变化上。
+
+
+\clearpage
+
+\noindent{\Large\bfseries 2 数据与研究设计（续）}\par\vspace{5pt}
+
+\subsection{CNN 特征与双向回归}
+
+选取 ResNet18 和 ResNet50\cite{ref5}，加载 ImageNet1K V1 权重并冻结参数。图片转换为 RGB，完整缩放至 224 $\times$ 224，采用 ImageNet 均值和标准差归一化。移除最终分类层，提取全局平均池化后的特征，维度分别为 512 和 2,048。原始维度用于主分析；PCA256 分析在 C 组上拟合不白化的主成分变换，再投影 A、B 图片。
+
+
+对每名被试分别拟合 CNN 特征到 LOC 响应的正向模型，以及 LOC 响应到 CNN 特征的反向模型。输入各维的均值和标准差仅由相应训练集估计，输出只进行训练集均值中心化。设标准化输入为 Z、目标为 T，样本数为 n、输入维度为 p，代码使用按输入维度缩放的核矩阵：
+
+
+\begin{equation}
+K=\frac{ZZ^{\mathsf T}}{p},\qquad
+\widehat T_* = \frac{Z_*Z^{\mathsf T}}{p}
+ (K+n\lambda I)^{-1}(T-\overline T)+\overline T.
+\end{equation}
+
+正则化参数 $\lambda$ 在 0.00001、0.0001、0.001、0.01、0.1、1、10 中选择，以相应验证集的中位相关最大者为准。ID 和 OOD 分别拟合缩放参数与回归权重，并分别选择 $\lambda$。模型选择后直接评价共同测试集，不将验证样本并回训练集。
+
+
+\subsection{评价指标与统计单位}
+
+对每个输出维度，计算预测值与实测值在 480 张测试图片上的 Pearson 相关，再取各维相关的中位数作为该条件成绩 s。正向输出是 LOC 体素，反向输出是 CNN 特征维度。类别外推差值定义如下，负值表示跨类别成绩下降：
+
+
+\begin{equation}
+s=\operatorname{median}_j\operatorname{corr}
+ (T_{\mathrm{test},j},\widehat T_{\mathrm{test},j}),\qquad
+\Delta r=s_{\mathrm{OOD}}-s_{\mathrm{ID}}.
+\end{equation}
+
+每个被试、模型、表示和方向内先平均十次划分；跨被试描述再对三名被试等权平均。十次划分用于刻画类别抽样变化。全部组合包含 240 个分析单元，每个单元含 ID 与 OOD 两个条件，共 480 条成绩。
+
+
+\subsection{诊断分析}
+
+固定拟合模型后，在测试集中打乱预测与真实图片的配对 100 次，得到随机配对参考分布。对 240 个测试类别进行 300 次有放回重采样，计算 OOD-ID 的百分位区间；每次抽取一个类别时同时带入该类的两张测试图片。为控制计算量，两项诊断使用同一固定、与类别标签无关的至多 256 维输出子集。
+
+
+重复图诊断将奇数与偶数采集 session 分开，分别平均同一图片的重复响应，再对每个体素计算 100 张图片上的分半相关。该分析描述重复图的跨时段一致性，主分析成绩保持未经噪声校正的 Pearson 相关。
+
+
+\clearpage
+
+\section{结果}
+
+\subsection{原始维度下的双向预测}
+
+两个模型在三个被试上均产生正相关的预测成绩。图 2 展示了每次划分的 ID 与 OOD 配对结果，多数连接线向下，说明类别外推条件下成绩降低。反向预测中被试 01 的相关较高，被试 03 较低，个体差异在两个 CNN 模型上呈现相近排列。
+
+
+\begin{figure}[!ht]\centering
+\includegraphics[width=0.98\linewidth]{fig02_raw.pdf}
+\caption{原始维度的双向预测。蓝色圆点为 ResNet18，橙色方点为 ResNet50；细线连接每次划分的配对成绩，粗线连接被试内十次划分的均值。上下两行分别为 CNN 到脑响应和脑响应到 CNN。}
+\label{fig:fig02_raw}
+\end{figure}
+
+\begin{table}[!ht]\centering\small\caption{原始维度预测成绩的跨被试描述均值}\renewcommand{\arraystretch}{1.18}
+\begin{tabular*}{0.96\linewidth}{@{\extracolsep{\fill}}ccccc@{}}\toprule
+
+模型 & 预测方向 & ID & OOD & $\Delta r$ \\\midrule
+
+ResNet18 & CNN $\rightarrow$ 脑 & 0.0489 & 0.0444 & -0.0046 \\
+
+ResNet18 & 脑 $\rightarrow$ CNN & 0.0885 & 0.0772 & -0.0113 \\
+
+ResNet50 & CNN $\rightarrow$ 脑 & 0.0515 & 0.0479 & -0.0036 \\
+
+ResNet50 & 脑 $\rightarrow$ CNN & 0.0914 & 0.0788 & -0.0126 \\
+
+\bottomrule\end{tabular*}\end{table}
+
+表 1 中，正向预测的平均下降约为 0.0036—0.0046，反向预测约为 0.0113—0.0126。ResNet50 的整体平均成绩略高于 ResNet18，两个模型都保留了跨类别下降的趋势。由于两个方向的目标空间不同，方向间的绝对相关水平分别解释。
+
+
+\clearpage
+
+\noindent{\Large\bfseries 3 结果（续）}\par\vspace{5pt}
+
+\subsection{类别外推差值与个体变化}
+
+将十次划分汇总到被试层面后，三名被试 $\times$ 两个模型 $\times$ 两种表示 $\times$ 两个方向形成的 24 组平均差值全部小于零（图 3A）。这一结果说明，下降方向跨个体和配置保持一致，而下降幅度随被试、方向和模型变化。
+
+
+\begin{figure}[!ht]\centering
+\includegraphics[width=0.98\linewidth]{fig03_deltas.pdf}
+\caption{类别外推差值。A 为全部 24 组被试均值，颜色刻度以零为中心，单元格给出数值。B、C 为原维条件下的全部划分差值；圆、方、三角分别表示被试 01、02、03，黑色短线为各被试均值。横向微移只用于分开点。}
+\label{fig:fig03_deltas}
+\end{figure}
+
+原维正向预测中，ResNet18 有 27/30 个“被试 $\times$ 划分”单元呈下降，ResNet50 为 24/30；反向预测分别为 28/30 和 30/30。被试 03 的 ResNet50 正向均值接近零（-0.0005），同时包含若干正差值。这表明总体下降并非每次类别抽样中幅度相同的固定效应。
+
+
+配对设计固定了测试图片，每条差值对应两套训练类别下对相同目标的预测变化。被试间差异与十次划分的分布共同呈现了这一下降趋势的变化范围。
+
+
+\clearpage
+
+\noindent{\Large\bfseries 3 结果（续）}\par\vspace{5pt}
+
+\subsection{PCA256 分析中的趋势保持}
+
+将 CNN 特征投影到独立校准的 256 维空间后，两个预测方向仍表现为跨类别平均成绩下降（表 2）。图 4 将相同被试、模型与划分下的原维和 PCA256 差值配对，显示大部分点位于左下象限。
+
+
+\begin{figure}[!ht]\centering
+\includegraphics[width=0.98\linewidth]{fig04_pca.pdf}
+\caption{原始维度与 PCA256 的配对差值。横轴为原维 $\Delta r$，纵轴为 PCA256 $\Delta r$；虚线表示两者相等。小点为每次划分，大标记为被试均值；蓝色为 ResNet18，橙色为 ResNet50，圆、方、三角分别对应三个被试。}
+\label{fig:fig04_pca}
+\end{figure}
+
+\begin{table}[!ht]\centering\small\caption{PCA256 预测成绩的跨被试描述均值}\renewcommand{\arraystretch}{1.18}
+\begin{tabular*}{0.96\linewidth}{@{\extracolsep{\fill}}ccccc@{}}\toprule
+
+模型 & 预测方向 & ID & OOD & $\Delta r$ \\\midrule
+
+ResNet18 & CNN $\rightarrow$ 脑 & 0.0334 & 0.0258 & -0.0076 \\
+
+ResNet18 & 脑 $\rightarrow$ CNN & 0.0315 & 0.0195 & -0.0120 \\
+
+ResNet50 & CNN $\rightarrow$ 脑 & 0.0364 & 0.0289 & -0.0075 \\
+
+ResNet50 & 脑 $\rightarrow$ CNN & 0.0369 & 0.0229 & -0.0141 \\
+
+\bottomrule\end{tabular*}\end{table}
+
+正向预测中，PCA256 的平均差值约为 -0.0075；反向预测分别为 -0.0120 和 -0.0141。正向模型保留相同的 LOC 输出，成绩反映特征压缩与当前回归设置共同作用下的预测表现。反向模型则将预测目标改为主成分坐标，原维与 PCA 的绝对分数对应不同输出空间。
+
+
+PCA 的主要作用是在统一 CNN 表示维数的条件下检查结果方向。两种表示都呈现平均下降，说明类别外推趋势并不只出现在某一个原始特征维度设置中。
+
+
+\clearpage
+
+\noindent{\Large\bfseries 3 结果（续）}\par\vspace{5pt}
+
+\subsection{图片对应信息与脑响应可靠性}
+
+全部 480 个条件的输出子集预测相关均高于对应打乱配对分布的 97.5\% 分位数（图 5）。打乱配对的中位相关总体接近零，平均约为 -0.000005。跨类别条件也保留了高于该参考的预测关系，显示固定模型和所选输出子集中存在较弱的图片配对信号。
+
+
+\begin{figure}[!ht]\centering
+\includegraphics[width=0.98\linewidth]{fig05_null.pdf}
+\caption{固定模型的测试配对诊断。每个点是一条条件成绩；横轴为该条件 100 次打乱配对所得的 97.5\% 分位数，纵轴为相同维度子集上的实际相关。圆点为 ID，三角为 OOD；所有点均位于等值虚线上方。}
+\label{fig:fig05_null}
+\end{figure}
+
+这一诊断保持模型权重固定，通过打乱测试配对考察已拟合映射中的图片对应信息。
+
+
+\subsection*{重复图片提供的独立诊断}
+
+100 张重复图片的奇偶 session 分半相关中位数分别为 0.0985、0.1022 和 0.0544。被试 03 的重复响应一致性较低，与其部分预测成绩较低的现象并存。测量噪声和个体表征差异都可能参与这一变化，三名被试的数据提供了进一步分析的线索。
+
+
+\clearpage
+
+\noindent{\Large\bfseries 3 结果（续）}\par\vspace{5pt}
+
+\subsection{个体信号与类别重采样}
+
+\begin{figure}[!ht]\centering
+\includegraphics[width=0.86\linewidth]{fig06_reliability.pdf}
+\caption{个体数据概况。A 为 100 张重复图片按奇偶 session 分半后的体素相关中位数，未进行 Spearman–Brown 校正；B 为双侧 LOC 体素数量。图中数值均为点估计。}
+\label{fig:fig06_reliability}
+\end{figure}
+
+在保持训练模型不变的条件下，类别 bootstrap 刻画了测试类别重新采样对差值的影响。全部 240 个单元中，63 个区间完全低于零，177 个包含零，没有区间完全高于零。原始维度下，25/120 个区间完全低于零；PCA256 下为 38/120。
+
+
+\begin{figure}[!ht]\centering
+\includegraphics[width=0.92\linewidth]{fig07_bootstrap.pdf}
+\caption{全部分析单元的类别 bootstrap 95\% 区间。各面板含三名被试 $\times$ 十次划分的 30 个单元，按子集差值排序。彩色区间完全低于零，灰色区间包含零；点形区分被试。区间来自固定模型及固定输出子集，计数用于描述结果分布。}
+\label{fig:fig07_bootstrap}
+\end{figure}
+
+\clearpage
+
+\noindent{\Large\bfseries 3 结果（续）}\par\vspace{5pt}
+
+\subsection{正则化参数与验证路径}
+
+图 8 展示所有条件的验证路径和所选正则化参数。480 条条件成绩中有 108 条选择了网格上界 $\lambda$=10，占 22.5\%；其中正向预测占 103 条。随着正则化增强，许多正向路径在网格高端逐渐趋于平缓。
+
+
+\begin{figure}[!ht]\centering
+\includegraphics[width=0.98\linewidth]{fig08_regularization.pdf}
+\caption{正则化验证诊断。A、B 中细线为每条条件的验证路径，粗线为对应表示的描述均值；C、D 为 $\lambda$ 的选择次数。蓝色表示原始维度，橙色表示 PCA256。每条条件仍按自己的验证分数独立选参，均值曲线不参与模型选择。}
+\label{fig:fig08_regularization}
+\end{figure}
+
+在选择 $\lambda$=10 的 108 条路径中，从 $\lambda$=1 到 10 的验证相关增益中位数为 0.00014，最大为 0.00118，只有一条超过 0.001。已观察到的边界增益较小，说明当前成绩并非伴随验证曲线在最后一步的大幅跃升。更宽网格可作为后续敏感性分析，继续仅依据验证集选择参数，并与本次原始结果分开保存。
+
+
+对正式输出的核查确认：240 个单元齐全，480 条成绩与各单元记录一致；所有 $\lambda$ 都对应各自验证路径的最大值，训练与测试样本数符合预设。整个实验先完成 pilot，再运行全部正式配置。
+
+
+\clearpage
+
+
+\section{逐图片空间评价与错配对照}
+\subsection{评价轴与分析动机}
+首轮指标在每个体素内跨测试图片计算相关，然后对体素取中位数。逐图片指标则固定图片，在LOC全部体素之间比较预测与真实活动模式。前者衡量体素响应随刺激的变化，后者衡量单张图片的空间模式相似性。
+
+令 $\widehat{\boldsymbol y}_i$ 为图片$i$的预测体素向量，$\boldsymbol y_j$为图片$j$的真实体素向量，则
+\begin{equation}
+C_{ij}=\operatorname{corr}_{v}(\widehat y_{iv},y_{jv}),\qquad
+r_i=C_{ii},\qquad
+m_i=C_{ii}-\frac{1}{N-1}\sum_{j\ne i}C_{ij}.
+\end{equation}
+在$N=480$张测试图片中，$C_{ii}$表示正确匹配，非对角元素表示预测图片与错误真实图片的匹配。每张图有479张错配图，其中1张来自同一类别，478张来自其他类别。除所有错配图的平均margin外，单独报告同类别错配margin，以检查具体实例的区分能力。
+
+分析读取已保存的forward预测数组，使用全部LOC体素，沿用首轮模型和超参数。主汇总为图片相关的算术平均，再对每名被试的十次划分等权平均。空间响应保留训练目标均值及跨图片共享的空间成分。矩阵的每一项都比较预测与真实响应。
+
+Delavari等的逐图片相关提供了分析思路\cite{ref7}。其研究使用BOLD5000、AlexNet及多层特征选择；本文将空间相关评价用于THINGS-fMRI与ResNet，并统一采用预测响应与真实响应之间的错配对照。
+
+\subsection{新增分析的范围}
+服务器完成了120个forward单元，即240个ID/OOD条件的空间评价，覆盖原维与PCA256两种表示。以下展示原维条件的12组被试汇总。这项探索性分析在首轮结果之后提出，用于从空间模式的角度补充描述同一批预测。
+
+本节使用服务器输出截图转录的四位小数汇总值，完整图片级CSV待取回核验。表格与图形展示被试内十次划分的描述均值。
+
+\clearpage
+\subsection{绝对空间相关与图片区分优势}
+\begin{table}[!ht]\centering\small
+\caption{原维条件下逐图片空间相关与错配优势。数值为被试内十次划分均值。}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{ccccccc}\toprule
+被试 & 模型 & 条件 & 同图$r$ & 错图$r$ & 全错配margin & 同类margin\\\midrule
+01 & R18 & ID & 0.2402 & 0.2385 & 0.0017 & 0.0002 \\
+01 & R18 & OOD & 0.2389 & 0.2387 & 0.0002 & 0.0000 \\
+01 & R50 & ID & 0.2398 & 0.2386 & 0.0012 & 0.0001 \\
+01 & R50 & OOD & 0.2400 & 0.2384 & 0.0016 & 0.0002 \\
+02 & R18 & ID & 0.3288 & 0.3280 & 0.0008 & 0.0001 \\
+02 & R18 & OOD & 0.3289 & 0.3278 & 0.0011 & 0.0002 \\
+02 & R50 & ID & 0.3286 & 0.3281 & 0.0005 & 0.0001 \\
+02 & R50 & OOD & 0.3291 & 0.3278 & 0.0013 & 0.0002 \\
+03 & R18 & ID & 0.2079 & 0.2067 & 0.0012 & 0.0002 \\
+03 & R18 & OOD & 0.2072 & 0.2067 & 0.0005 & 0.0000 \\
+03 & R50 & ID & 0.2081 & 0.2066 & 0.0015 & 0.0002 \\
+03 & R50 & OOD & 0.2073 & 0.2067 & 0.0006 & 0.0001 \\
+\bottomrule\end{tabular}
+\end{table}
+
+正确图片空间相关约为0.21--0.33，所有错配图片的平均相关也在0.21--0.33之间。以被试02、ResNet18、ID为例，同图相关为0.3288，错配为0.3280，两者相差0.0008。空间模式的整体相似性较高，而正确配对相对错配的平均优势较小。
+
+\begin{figure}[!ht]\centering
+\includegraphics[width=.98\linewidth]{fig09_spatial.pdf}
+\caption{空间相关及错配优势。左图同图与错图曲线几乎重合；右图显示其细小差值，纵轴量级与左图不同。所有点为12组原维描述性均值，未绘制推断性误差条。同类margin显示为0.0000时可能包含舍入后的微小值。}
+\end{figure}
+
+相对同类别另一张图片的匹配优势为0.0000--0.0002（四位小数）。这些被试内均值接近零。共享空间模式可能是绝对相关的一个来源，其贡献可通过均值模板对照进一步检验；图片间差异则需结合完整逐图片输出分析。
+
+\clearpage
+
+\section{讨论}
+\subsection{弱预测结果的解释}
+当前设置下，同类别正向预测约为0.05，跨类别条件的平均相关进一步下降。固定模型配对诊断显示较弱的图片对应信号。结果的变化范围体现在被试差异和类别抽样中：样本包含三名被试，十次划分存在重叠，重采样区间描述固定模型下测试类别变化的影响。
+
+预测偏低可能涉及LOC体素可靠性、单次响应噪声、最后一层avgpool特征的适配程度、1920张训练图的样本量，以及共享正则化设置。原始trial与图片对齐也可作为后续核查内容。重复图分半相关较低，使测量可靠性成为优先检查对象；该指标基于跨session平均的重复响应，主实验则预测单次呈现响应\cite{ref4}。区分这些因素需要相应的对照分析。
+
+\subsection{平均空间模式与图片特异性}
+岭回归输出包含训练目标的均值向量。如果不同图片具有相似的空间底图，接近这一均值的预测也可能得到正的空间相关。错配图相关几乎不变的现象与这一机制相容。均值模板基线和方差分解可进一步检验这一假设，并估计共享模式的贡献。
+
+首轮逐体素相关对各体素跨图片去均值，衡量响应随图片的变化；逐图片相关对每张图跨体素去均值，保留了体素间共享的空间差异。同一模型和同一批预测因而可以分别得到约0.05和约0.3的相关，两者反映活动模式的不同侧面。
+
+\subsection{后续分析}
+本作业在公开数据上完成了CNN特征提取、配对类别划分、双向回归、独立验证选参和多种评价，延续了已有编码、解码与未见类别研究的思路\cite{ref7,ref8}。类别集合变化同时伴随视觉统计变化，后续可以增加视觉统计匹配的训练条件，进一步分析两者对预测成绩的影响。
+
+后续优先在独立训练数据上构造平均脑响应模板，比较其空间相关与图片辨别指标，并核查原始对齐和可靠性。模型层、训练样本量和正则化范围可先在验证数据上比较，再通过独立测试评价改动效果。
+
+\section{结论}
+在THINGS-fMRI的三名被试上，冻结ResNet特征与LOC响应之间的线性预测相关整体较低，跨类别条件的平均成绩进一步下降。补充空间评价显示，同图与错配图片的相关几乎相同，正确匹配优势为0.0002--0.0017。逐体素相关描述跨图片的响应变化，逐图片相关描述空间模式相似性，错配差值则呈现正确配对的额外优势。三者共同构成了本实验对预测表现的评价。
+
+\clearpage
+\begin{thebibliography}{99}\small\setlength{\itemsep}{4pt}
+
+\bibitem{ref1} Naselaris T, Kay K N, Nishimoto S, Gallant J L. Encoding and decoding in fMRI. NeuroImage, 2011, 56: 400–410. \url{https://doi.org/10.1016/j.neuroimage.2010.07.073}
+
+\bibitem{ref2} Yamins D L K, Hong H, Cadieu C F, Solomon E A, Seibert D, DiCarlo J J. Performance-optimized hierarchical models predict neural responses in higher visual cortex. Proceedings of the National Academy of Sciences, 2014, 111: 8619–8624. \url{https://doi.org/10.1073/pnas.1403112111}
+
+\bibitem{ref3} Hebart M N, Dickter A H, Kidder A, Kwok W Y, Corriveau A, Van Wicklin C, Baker C I. THINGS: A database of 1,854 object concepts and more than 26,000 naturalistic object images. PLOS ONE, 2019, 14: e0223792. \url{https://doi.org/10.1371/journal.pone.0223792}
+
+\bibitem{ref4} Hebart M N, Contier O, Teichmann L, et al. THINGS-data, a multimodal collection of large-scale datasets for investigating object representations in human brain and behavior. eLife, 2023, 12: e82580. \url{https://doi.org/10.7554/eLife.82580}
+
+\bibitem{ref5} He K, Zhang X, Ren S, Sun J. Deep residual learning for image recognition. Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition, 2016: 770–778. \url{https://doi.org/10.1109/CVPR.2016.90}
+
+\bibitem{ref6} Kassis T, Agarwal V, He Y, Patel D, Brueckner A M. Scientific Agent Skills: A Library of Procedural Knowledge for Research Agents. arXiv, 2026. \url{https://doi.org/10.48550/arXiv.2609.00065}
+
+
+\bibitem{ref7} Delavari P, Sigal L, Oruc I. CNN-extracted features generate synthetic fMRI responses to unseen images. Vision Research, 2025, 234: 108641. \url{https://doi.org/10.1016/j.visres.2025.108641}
+
+\bibitem{ref8} Horikawa T, Kamitani Y. Generic decoding of seen and imagined objects using hierarchical visual features. Nature Communications, 2017, 8: 15037. \url{https://doi.org/10.1038/ncomms15037}
+
+\end{thebibliography}
+
+\end{document}

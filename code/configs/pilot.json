@@ -1,0 +1,16 @@
+{
+  "subjects": ["01"],
+  "models": ["resnet18", "resnet50"],
+  "representations": ["raw"],
+  "seeds": [20261126],
+  "categories_per_group": 30,
+  "train_per_category": 8,
+  "val_per_category": 2,
+  "test_per_category": 2,
+  "lambdas": [0.00001, 0.0001, 0.001, 0.01, 0.1, 1.0, 10.0],
+  "pca_dim": 256,
+  "null_permutations": 20,
+  "bootstrap_repetitions": 100,
+  "bootstrap_dimensions": 128,
+  "cpu_threads": 4
+}
